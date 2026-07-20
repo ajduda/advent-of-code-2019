@@ -1,0 +1,3 @@
+My attempt at Advent of Code's 2019 problems. I'm doing this well after the year 2019, so I'm focusing on readability and proper coding than fast coding like I usually would for these.
+
+Additionally, I generally prefer to solve with no imports to challenge myself to solve everything in base Python 3, but I'll be importing the sys module so I can link to the Intcode machine I'll need to build for 2019 problems. My goal is to clear the years problems with a machine that will work for every problem, so any changes I make I'll need to ensure they work for all prevous problems before I commit the changes
