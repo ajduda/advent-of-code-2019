@@ -1,13 +1,21 @@
 class Intcode:
 
     def __init__(self,code,inputs=[]):
-        if type(code) == type([]):
+        if type(code) == type({}):
             self.code = code.copy()
         elif type(code) == type(""):
             # Create the code file from the string
-            self.code = []
+            self.code = {}
+            i = 0
             for n in code.split(','):
-                self.code.append(int(n)) 
+                self.code[i] = int(n)
+                i += 1
+        elif type(code) == type([]):
+            self.code = {}
+            i = 0
+            while i < len(code):
+                self.code[i] = code[i]
+                i += 1
         else:
             print("ERROR: Invalid type for intcode code")
             exit()
@@ -24,10 +32,19 @@ class Intcode:
         self.halted = False
         self.outputQueue = []
         self.awaitingInputs = False
+        self.relativeBase = 0
 
     
+
+    def readIndex(self, idx):
+        if idx in self.code:
+            return self.code[idx]
+        else:
+            return 0
+
+
     def step(self):
-        instruction = self.code[self.pc]
+        instruction = self.readIndex(self.pc)
         opcode = instruction % 100
         mode1 = instruction // 100 % 10
         mode2 = instruction // 1000 % 10
@@ -37,67 +54,74 @@ class Intcode:
             self.halted = True
             return
 
-
         # 1 parameter instructions
         if mode1 == 0:
-            idx1 = self.code[self.pc+1]
+            idx1 = self.readIndex(self.pc+1)
         if mode1 == 1:
             idx1 = self.pc+1
+        if mode1 == 2:
+            idx1 = self.readIndex(self.pc+1) + self.relativeBase
 
         if opcode == 3:  # INPUT
             if len(self.inputQueue) == 0:
                 self.awaitingInputs = True
                 return
-            
             self.code[idx1] = self.inputQueue.pop(0)
             self.pc += 2
             return
 
         if opcode == 4:  # OUTPUT
-            self.outputQueue.append(self.code[idx1])
+            self.outputQueue.append(self.readIndex(idx1))
             self.pc += 2
             return
 
+        if opcode == 9:  # ADJUST-RELATIVE-BASE
+            self.relativeBase += self.readIndex(idx1)
+            self.pc += 2
+            return
 
         # 2 parameter instructions
         if mode2 == 0:
-            idx2 = self.code[self.pc+2]
+            idx2 = self.readIndex(self.pc+2)
         if mode2 == 1:
             idx2 = self.pc+2
+        if mode2 == 2:
+            idx2 = self.readIndex(self.pc+2) + self.relativeBase
 
         if opcode == 5:  # JUMP-IF-TRUE
-            if self.code[idx1] != 0:
-                self.pc = self.code[idx2]
+            if self.readIndex(idx1) != 0:
+                self.pc = self.readIndex(idx2)
             else:
                 self.pc += 3
             return
 
         if opcode == 6:  # JUMP-IF-FALSE
-            if self.code[idx1] == 0:
-                self.pc = self.code[idx2]
+            if self.readIndex(idx1) == 0:
+                self.pc = self.readIndex(idx2)
             else:
                 self.pc += 3
             return
 
-
         # 3 parameter instructions
         if mode3 == 0:
-            idx3 = self.code[self.pc+3]
+            idx3 = self.readIndex(self.pc+3)
         if mode3 == 1:
             idx3 = self.pc+3
+        if mode3 == 2:
+            idx3 = self.readIndex(self.pc+3) + self.relativeBase
 
         if opcode == 1:  # ADD
-            self.code[idx3] = self.code[idx1] + self.code[idx2]
+            self.code[idx3] = self.readIndex(idx1) + self.readIndex(idx2)
             self.pc += 4
             return
         
         if opcode == 2:  # MULTIPLY
-            self.code[idx3] = self.code[idx1] * self.code[idx2]
+            self.code[idx3] = self.readIndex(idx1) * self.readIndex(idx2)
             self.pc += 4       
             return 
 
         if opcode == 7:  # LESS THAN
-            if self.code[idx1] < self.code[idx2]:
+            if self.readIndex(idx1) < self.readIndex(idx2):
                 self.code[idx3] = 1
             else:
                 self.code[idx3] = 0
@@ -105,7 +129,7 @@ class Intcode:
             return
 
         if opcode == 8:  # EQUALS
-            if self.code[idx1] == self.code[idx2]:
+            if self.readIndex(idx1) == self.readIndex(idx2):
                 self.code[idx3] = 1
             else:
                 self.code[idx3] = 0
@@ -120,7 +144,7 @@ class Intcode:
             self.step()    
 
     def getCode(self):
-        return self.code.copy()  # check if concurrent modification is possible, shallow copy for now
+        return self.code.copy()
 
 
     def addInputs(self, inputs):
@@ -133,7 +157,9 @@ class Intcode:
 
 
     def getOutputQueue(self):
-        return self.outputQueue
+        ret = self.outputQueue.copy()
+        self.outputQueue = []
+        return ret
 
 
     def getNextOutput(self):
