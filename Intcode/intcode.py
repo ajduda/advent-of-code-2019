@@ -143,8 +143,13 @@ class Intcode:
         while not self.halted and not self.awaitingInputs:
             self.step()    
 
+
     def getCode(self):
         return self.code.copy()
+
+
+    def setCodeAtIndex(self,index,value):
+        self.code[index] = value
 
 
     def addInputs(self, inputs):
